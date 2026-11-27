@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block body %}
+<h1>{{ 'Edit ' ~ c.name if c else 'New client' }}</h1>
+<form class="card" method="post" action="{{ '/clients/' ~ c.id if c else '/clients' }}">
+<p class="muted small">The more specific the brief, the better the AI keywords, content and posts.</p>
+<div class="row"><div><label>Business name *</label><input name="name" required value="{{ c.name if c }}"></div>
+<div><label>Website *</label><input name="website" required placeholder="https://example.com" value="{{ c.website if c }}"></div></div>
+<div class="row"><div><label>Industry / services</label><input name="industry" placeholder="e.g. Dental clinic, Invisalign, implants" value="{{ c.industry if c }}"></div>
+<div><label>Location / market</label><input name="location" placeholder="e.g. Kuala Lumpur, Malaysia" value="{{ c.location if c }}"></div></div>
+<label>Target audience</label><textarea name="audience" placeholder="Who buys, what they care about, their objections">{{ c.audience if c }}</textarea>
+<div class="row"><div><label>Brand tone</label><input name="tone" value="{{ c.tone if c else 'professional, friendly' }}"></div>
+<div><label>Competitors</label><input name="competitors" placeholder="Names or websites" value="{{ c.competitors if c }}"></div></div>
+<p><button>Save client</button></p></form>
+{% if c %}<form method="post" action="/clients/{{ c.id }}/delete" onsubmit="return confirm('Delete {{ c.name }} and all its data?')"><button class="danger">Delete client</button></form>{% endif %}
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block body %}
+<form class="card row noprint" method="post" action="/clients/{{ c.id }}/tracking">
+<div><label>Month</label><input type="month" name="period" value="{{ this_month }}" required></div>
+<div style="flex:2"><label>Metric</label><input name="name" list="metric-names" required placeholder="organic_sessions"><datalist id="metric-names">{% for k,v in metrics.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</datalist></div>
+<div><label>Value</label><input type="number" step="any" name="value" required></div><div style="flex:0"><button>Save</button></div></form>
+<form class="card row noprint" method="post" action="/clients/{{ c.id }}/tracking/import" enctype="multipart/form-data">
+<div style="flex:3"><label>Import CSV (columns: period,name,value, e.g. 2026-11,organic_sessions,1840)</label><input type="file" name="file" accept=".csv"></div><div style="flex:0"><button class="ghost">Import</button></div></form>
+<p class="muted small">Take these from Google Search Console (clicks, avg. position), Google Analytics (sessions, conversions) and your social insights. Enter one row per month.</p>
+<div class="grid">{% for k in cards %}<div class="card"><div class="muted small">{{ k.label }}</div><div class="stat">{{ '{:,.0f}'.format(k.latest) if k.latest >= 100 else k.latest }}</div>
+{% if k.change is not none %}{% set good = (k.change < 0) if k.lower_is_better else (k.change > 0) %}<div class="small {{ 'up' if good else 'down' }}">{{ '+' if k.change > 0 }}{{ k.change }}% vs prev. month</div>{% endif %}
+<div>{{ k.spark }}</div><details><summary class="small">{{ k.points|length }} months</summary><table class="small">{% for p in k.points %}<tr><td>{{ p.period }}</td><td>{{ p.value }}</td></tr>{% endfor %}</table></details></div>
+{% else %}<div class="card muted">No metrics yet. Add this month's numbers above.</div>{% endfor %}</div>
+{% endblock %}

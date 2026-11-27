@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% from "macros.html" import score %}
+{% block body %}
+<h1>Clients</h1><p class="muted">Every client's SEO health, keyword plan, content and social pipeline in one place.</p>
+{% if not clients %}<div class="card"><h2 style="margin-top:0">Add your first client</h2><p>Start with your own agency website: run an audit, build a keyword plan, then fill a two-week social calendar.</p><a class="btn" href="/clients/new">+ New client</a></div>{% endif %}
+<div class="grid">{% for x in clients %}
+<a class="card" href="/clients/{{ x.id }}/overview" style="color:inherit;text-decoration:none">
+<div style="display:flex;justify-content:space-between;align-items:start"><div><strong>{{ x.name }}</strong><div class="muted small">{{ x.website }}</div></div>
+{% if x.score is not none %}{{ score(x.score) }}{% else %}<span class="pill">no audit</span>{% endif %}</div>
+<div class="muted small" style="margin-top:12px">{{ x.n_kw }} keywords · {{ x.n_content }} content · {{ x.n_social }} posts</div></a>
+{% endfor %}</div>
+{% endblock %}

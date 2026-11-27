@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% from "macros.html" import score %}
+{% block body %}
+<div class="grid">
+<div class="card"><div class="muted small">SEO health</div>{% if audits %}{{ score(audits[-1].score) }} <span class="muted small">/100</span><div>{{ trend }}</div><div class="muted small">{{ audits|length }} audits · last {{ audits[-1].created_at }}</div>{% else %}<p>No audit yet.</p><form method="post" action="/clients/{{ c.id }}/audit"><button>Run first audit</button></form>{% endif %}</div>
+<div class="card"><div class="muted small">Keyword plan</div><div class="stat">{{ stats.kw }}</div><a href="/clients/{{ c.id }}/keywords">Open keywords →</a></div>
+<div class="card"><div class="muted small">Content</div><div class="stat">{{ stats.content }}</div><div class="muted small">{{ stats.published }} published</div><a href="/clients/{{ c.id }}/content">Open content →</a></div>
+<div class="card"><div class="muted small">Social posts</div><div class="stat">{{ stats.social }}</div><a href="/clients/{{ c.id }}/social">Open calendar →</a></div>
+</div>
+<div class="card"><h3 style="margin-top:0">Next up on social</h3>{% for p in upcoming %}<div class="small"><strong>{{ p.scheduled_for }}</strong> · {{ p.platform }} · {{ p.text[:110] }}…</div>{% else %}<p class="muted">Nothing scheduled.</p>{% endfor %}</div>
+<div class="card"><h3 style="margin-top:0">Suggested workflow</h3><ol class="small"><li>Run the <a href="/clients/{{ c.id }}/audit">SEO audit</a> and generate the AI action plan; fix critical issues first.</li><li>Build the <a href="/clients/{{ c.id }}/keywords">keyword plan</a>, then write content for priority-1 keywords.</li><li>Fill a 2-week <a href="/clients/{{ c.id }}/social">social calendar</a>; export the CSV to your scheduler.</li><li>Log monthly numbers in <a href="/clients/{{ c.id }}/tracking">Tracking</a> and send the <a href="/clients/{{ c.id }}/report">client report</a>.</li></ol></div>
+{% endblock %}

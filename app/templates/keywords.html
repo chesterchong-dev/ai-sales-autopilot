@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block body %}
+<form class="card noprint" method="post" action="/clients/{{ c.id }}/keywords/generate" onsubmit="this.querySelector('button').textContent='Researching…'">
+<div class="row"><div style="flex:3"><label>Seed topic or service</label><input name="seed" placeholder="{{ c.industry or 'e.g. teeth whitening' }}"></div>
+<div><label>How many</label><input type="number" name="count" value="25" min="5" max="60"></div><div style="flex:0"><button {{ 'disabled' if not ai_on() }}>Generate keyword plan</button></div></div>
+<p class="muted small">AI keyword ideas with intent, estimated difficulty and a content idea for each. Difficulty is an AI estimate, so check search volumes in Google Keyword Planner or Search Console before committing budget.</p></form>
+<div class="row noprint" style="margin-bottom:12px"><form method="post" action="/clients/{{ c.id }}/keywords/add" class="row" style="flex:3"><input name="keyword" placeholder="Add a keyword manually" required><input name="cluster" placeholder="Cluster"><button class="ghost">Add</button></form>
+<div style="flex:0"><a class="btn ghost" href="/clients/{{ c.id }}/keywords.csv">Export CSV</a></div></div>
+{% for cluster, kws in clusters.items() %}<div class="card"><h3 style="margin-top:0">{{ cluster }} <span class="muted small">({{ kws|length }})</span></h3>
+<div style="overflow-x:auto"><table><tr><th>P</th><th>Keyword</th><th>Intent</th><th>Difficulty</th><th>Content idea</th><th></th></tr>
+{% for k in kws %}<tr><td>{{ k.priority }}</td><td><strong>{{ k.keyword }}</strong></td><td><span class="pill">{{ k.intent or '—' }}</span></td><td>{{ k.difficulty or '—' }}</td><td class="small">{{ k.content_idea }}</td>
+<td style="white-space:nowrap"><a class="btn sm ghost" href="/clients/{{ c.id }}/content?keyword={{ k.keyword|urlencode }}">Write</a>
+<form method="post" action="/clients/{{ c.id }}/keywords/{{ k.id }}/delete" style="display:inline"><button class="sm danger">×</button></form></td></tr>{% endfor %}</table></div></div>
+{% else %}<div class="card muted">No keywords yet.</div>{% endfor %}
+{% endblock %}

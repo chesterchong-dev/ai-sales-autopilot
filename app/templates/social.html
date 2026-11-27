@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block body %}
+<form class="card noprint" method="post" action="/clients/{{ c.id }}/social/generate" onsubmit="this.querySelector('button').textContent='Planning…'">
+<label>Campaign topic / goal</label><input name="topic" placeholder="e.g. Year-end promo on whitening; build trust as the local expert">
+<label>Platforms</label><div class="row" style="gap:16px">{% for p in platforms %}<label style="flex:0;min-width:0;white-space:nowrap;color:var(--ink)"><input type="checkbox" name="platforms" value="{{ p }}" style="width:auto" {{ 'checked' if p in ['LinkedIn','Facebook','Instagram'] }}> {{ p }}</label>{% endfor %}</div>
+<div class="row"><div><label>Start date</label><input type="date" name="start" value="{{ today }}"></div><div><label>Days</label><input type="number" name="days" value="14" min="3" max="60"></div>
+<div><label>Posts per platform</label><input type="number" name="per_platform" value="3" min="1" max="10"></div><div style="flex:0"><button {{ 'disabled' if not ai_on() }}>Generate calendar</button></div></div></form>
+<p class="noprint"><a class="btn ghost" href="/clients/{{ c.id }}/social.csv">Export CSV (Buffer, Hootsuite, Meta)</a></p>
+{% for day, posts in by_day.items() %}<h3>{{ day }}</h3>{% for p in posts %}
+<form class="post card" method="post" action="/clients/{{ c.id }}/social/{{ p.id }}"><div class="row" style="align-items:center"><strong style="flex:0;min-width:0">{{ p.platform }}</strong><span class="pill {{ p.status }}" style="flex:0;min-width:0">{{ p.status }}</span><span></span></div>
+<textarea name="text">{{ p.text }}</textarea><input name="hashtags" value="{{ p.hashtags }}" placeholder="#hashtags" style="margin-top:6px">
+<div class="row" style="margin-top:6px"><input type="date" name="scheduled_for" value="{{ p.scheduled_for }}"><select name="status">{% for s in ['draft','approved','scheduled','published'] %}<option {{ 'selected' if s==p.status }}>{{ s }}</option>{% endfor %}</select>
+<div style="flex:0;white-space:nowrap"><button class="sm">Save</button> <button class="sm danger" formaction="/clients/{{ c.id }}/social/{{ p.id }}/delete">Delete</button></div></div></form>{% endfor %}
+{% else %}<div class="card muted">No posts yet.</div>{% endfor %}
+{% endblock %}

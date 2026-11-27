@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block body %}
+<p class="noprint"><a href="/clients/{{ c.id }}/content">← All content</a> · <a href="/clients/{{ c.id }}/content/{{ item.id }}.md">Download Markdown</a></p>
+<div class="card prose"><div class="muted small">Google preview</div><div style="color:#1a0dab;font-size:18px">{{ item.title }}</div><div class="small" style="color:var(--ok)">{{ c.website }}</div><div class="small">{{ item.meta_description }}</div></div>
+<div class="card prose">{{ item.body|md }}</div>
+<form class="card noprint" method="post" action="/clients/{{ c.id }}/content/{{ item.id }}"><h3 style="margin-top:0">Edit</h3>
+<label>Title ({{ item.title|length }} chars)</label><input name="title" value="{{ item.title }}">
+<label>Meta description ({{ item.meta_description|length }} chars)</label><input name="meta_description" value="{{ item.meta_description }}">
+<label>Body (Markdown)</label><textarea name="body" style="min-height:380px;font-family:ui-monospace,monospace;font-size:13px">{{ item.body }}</textarea>
+<div class="row"><div><label>Status</label><select name="status">{% for s in ['draft','in review','approved','published'] %}<option {{ 'selected' if s==item.status }}>{{ s }}</option>{% endfor %}</select></div><div style="flex:0"><button>Save</button></div></div></form>
+<form class="noprint" method="post" action="/clients/{{ c.id }}/content/{{ item.id }}/delete" onsubmit="return confirm('Delete this piece?')"><button class="danger">Delete</button></form>
+{% endblock %}

@@ -1,0 +1,1 @@
+{% macro score(n) %}<span class="score {{ 'good' if n>=80 else ('mid' if n>=55 else 'bad') }}">{{ n }}</span>{% endmacro %}

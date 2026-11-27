@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% from "macros.html" import score %}
+{% block title %}{{ c.name }} marketing report{% endblock %}
+{% block body %}
+<p class="noprint"><button onclick="print()">Print / save as PDF</button> <a href="/clients/{{ c.id }}/overview">← Back</a></p>
+<h1>Marketing report: {{ c.name }}</h1><p class="muted">{{ c.website }} · prepared {{ today }}</p>
+<div class="grid">
+<div class="card"><div class="muted small">SEO health score</div>{% if latest %}{{ score(latest.score) }} <span class="muted">/100</span>{% if first and first.created_at != latest.created_at %}<div class="small">Started at {{ first.score }} on {{ first.created_at[:10] }}</div>{% endif %}{% else %}—{% endif %}</div>
+<div class="card"><div class="muted small">Content produced</div><div class="stat">{{ content|length }}</div><div class="small">{{ content|selectattr('status','eq','published')|list|length }} published</div></div>
+<div class="card"><div class="muted small">Social posts</div><div class="stat">{{ social.total or 0 }}</div><div class="small">{{ social.published or 0 }} published · {{ social.scheduled or 0 }} scheduled</div></div>
+</div>
+{% if metrics %}<h2>Key results</h2><div class="card"><table><tr><th>Metric</th><th>Latest month</th><th>Value</th></tr>{% for m in metrics %}<tr><td>{{ labels.get(m.name, m.name) }}</td><td>{{ m.period }}</td><td>{{ m.value }}</td></tr>{% endfor %}</table></div>{% endif %}
+{% if latest and latest.ai_summary %}<h2>SEO action plan</h2><div class="card prose">{{ latest.ai_summary|md }}</div>
+{% elif result %}<h2>Top SEO issues</h2><div class="card"><table>{% for i in result.issues[:10] %}<tr><td><span class="pill {{ i.severity }}">{{ i.severity }}</span></td><td>{{ i.label }}</td><td>{{ i.pages or 'site-wide' }}</td></tr>{% endfor %}</table></div>{% endif %}
+{% if kws %}<h2>Priority keywords</h2><div class="card"><table>{% for k in kws %}<tr><td>{{ k.keyword }}</td><td>{{ k.intent }}</td><td>P{{ k.priority }}</td></tr>{% endfor %}</table></div>{% endif %}
+{% if content %}<h2>Content</h2><div class="card"><table>{% for i in content %}<tr><td>{{ i.title }}</td><td>{{ i.kind }}</td><td><span class="pill {{ i.status }}">{{ i.status }}</span></td></tr>{% endfor %}</table></div>{% endif %}
+{% endblock %}
