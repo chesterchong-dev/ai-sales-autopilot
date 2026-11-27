@@ -2,6 +2,7 @@
 import csv
 import io
 import json
+import threading
 from contextlib import asynccontextmanager
 from datetime import date, timedelta
 from pathlib import Path
@@ -14,7 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup
 
-from . import ai, audit, db
+from . import ai, audit, autopilot, db, publish
 
 BASE = Path(__file__).parent
 
@@ -22,7 +23,10 @@ BASE = Path(__file__).parent
 @asynccontextmanager
 async def lifespan(_app):
     db.init()
+    stop = threading.Event()
+    threading.Thread(target=autopilot.scheduler, args=(stop,), daemon=True).start()
     yield
+    stop.set()
 
 
 app = FastAPI(title="Agency Marketing Suite", lifespan=lifespan)
@@ -91,11 +95,28 @@ def new_client(request: Request):
     return page(request, "client_form.html", c=None)
 
 
+CLIENT_FIELDS = ("name", "website", "industry", "audience", "location", "tone", "competitors", "goal", "budget",
+                 "wp_url", "wp_user", "wp_app_password")
+
+
+async def client_form(request: Request) -> dict:
+    form = await request.form()
+    data = {f: (form.get(f) or "").strip() for f in CLIENT_FIELDS}
+    if not data["name"] or not data["website"]:
+        raise HTTPException(400, "Business name and website are required")
+    data["tone"] = data["tone"] or "professional, friendly"
+    data["autopilot_monthly"] = 1 if form.get("autopilot_monthly") else 0
+    data["_run"] = bool(form.get("run_autopilot"))
+    return data
+
+
 @app.post("/clients")
-def create_client(name: str = Form(...), website: str = Form(...), industry: str = Form(""), audience: str = Form(""),
-                  location: str = Form(""), tone: str = Form("professional, friendly"), competitors: str = Form("")):
-    cid = db.insert("clients", name=name.strip(), website=website.strip(), industry=industry, audience=audience,
-                    location=location, tone=tone, competitors=competitors)
+async def create_client(request: Request):
+    data = await client_form(request)
+    run_now = data.pop("_run")
+    cid = db.insert("clients", **data)
+    if run_now:
+        return _start_autopilot(cid)
     return RedirectResponse(f"/clients/{cid}/overview", status_code=303)
 
 
@@ -105,12 +126,49 @@ def edit_client(request: Request, cid: int):
 
 
 @app.post("/clients/{cid}")
-def update_client(cid: int, name: str = Form(...), website: str = Form(...), industry: str = Form(""),
-                  audience: str = Form(""), location: str = Form(""), tone: str = Form(""), competitors: str = Form("")):
-    get_client(cid)
-    db.run("UPDATE clients SET name=?, website=?, industry=?, audience=?, location=?, tone=?, competitors=? WHERE id=?",
-           name, website, industry, audience, location, tone, competitors, cid)
+async def update_client(request: Request, cid: int):
+    old = get_client(cid)
+    data = await client_form(request)
+    run_now = data.pop("_run")
+    if not data["wp_app_password"]:  # blank means "keep the saved one"
+        data["wp_app_password"] = old["wp_app_password"]
+    db.run(f"UPDATE clients SET {', '.join(f'{k}=?' for k in data)} WHERE id=?", *data.values(), cid)
+    if run_now:
+        return _start_autopilot(cid)
     return back(cid, "overview", msg="Client saved")
+
+
+# ---------------- Autopilot ----------------
+
+def _start_autopilot(cid: int, trigger: str = "manual"):
+    run_id = autopilot.start(cid, trigger)
+    if run_id is None:
+        return back(cid, "autopilot", err="Autopilot is already running for this client")
+    return RedirectResponse(f"/clients/{cid}/autopilot?run={run_id}", status_code=303)
+
+
+@app.post("/clients/{cid}/autopilot")
+def autopilot_start(cid: int):
+    get_client(cid)
+    return _start_autopilot(cid)
+
+
+@app.post("/autopilot/all")
+def autopilot_all():
+    started = [r["id"] for r in db.all_rows("SELECT id FROM clients") if autopilot.start(r["id"])]
+    return RedirectResponse(f"/?msg={quote(f'Autopilot started for {len(started)} clients')}", status_code=303)
+
+
+@app.get("/clients/{cid}/autopilot", response_class=HTMLResponse)
+def autopilot_page(request: Request, cid: int, run: int | None = None):
+    c = get_client(cid)
+    runs = db.all_rows("SELECT id, status, trigger, created_at, finished_at FROM runs WHERE client_id=? ORDER BY id DESC LIMIT 12", cid)
+    row = db.one("SELECT * FROM runs WHERE id=? AND client_id=?", run, cid) if run else (
+        db.one("SELECT * FROM runs WHERE id=?", runs[0]["id"]) if runs else None)
+    steps = json.loads(row["steps_json"]) if row else []
+    return page(request, "autopilot.html", c=c, tab="autopilot", row=row, steps=steps, runs=runs,
+                step_list=autopilot.STEPS, running=bool(row and row["status"] == "running"),
+                wp=publish.configured(c))
 
 
 @app.post("/clients/{cid}/delete")
@@ -269,6 +327,20 @@ def content_save(cid: int, xid: int, title: str = Form(...), meta_description: s
     db.run("UPDATE content SET title=?, meta_description=?, body=?, status=? WHERE id=? AND client_id=?",
            title, meta_description, body, status, xid, cid)
     return RedirectResponse(f"/clients/{cid}/content/{xid}?msg=Saved", status_code=303)
+
+
+@app.post("/clients/{cid}/content/{xid}/wordpress")
+def content_wordpress(cid: int, xid: int):
+    c = get_client(cid)
+    item = db.one("SELECT * FROM content WHERE id=? AND client_id=?", xid, cid)
+    if not item:
+        raise HTTPException(404)
+    try:
+        link = publish.wordpress(c, item, status="draft")
+    except publish.PublishError as e:
+        return RedirectResponse(f"/clients/{cid}/content/{xid}?err={quote(str(e))}", status_code=303)
+    db.run("UPDATE content SET status='in review' WHERE id=?", xid)
+    return RedirectResponse(f"/clients/{cid}/content/{xid}?msg={quote('Sent to WordPress as a draft: ' + link)}", status_code=303)
 
 
 @app.post("/clients/{cid}/content/{xid}/delete")

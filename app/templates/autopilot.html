@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Autopilot · {{ c.name }}{% endblock %}
+{% block body %}
+{% if running %}<meta http-equiv="refresh" content="3">{% endif %}
+<div class="card row" style="align-items:center">
+<div style="flex:3"><h2 style="margin:0">⚡ Autopilot</h2><div class="muted small">One click runs the whole campaign for {{ c.name }}. Steps that don't depend on each other run at the same time. It usually takes 3–6 minutes; you can leave this page.</div></div>
+<form method="post" action="/clients/{{ c.id }}/autopilot" style="flex:0"><button {{ 'disabled' if running }}>{{ 'Running…' if running else ('Run again' if row else 'Run full campaign') }}</button></form></div>
+{% if not ai_on() %}<div class="flash err">Only the SEO audit can run: AI is off. Set ANTHROPIC_API_KEY and restart the app.</div>{% endif %}
+{% if not wp %}<p class="muted small">Tip: <a href="/clients/{{ c.id }}/edit">connect WordPress</a> and Autopilot will also upload the articles to the website as drafts.</p>{% endif %}
+{% if row %}
+{% set done = steps|selectattr('status','in',['done','failed','skipped'])|list|length %}
+<div class="card"><div class="row" style="align-items:center"><div style="flex:3"><strong>Run #{{ row.id }}</strong> <span class="muted small">started {{ row.created_at }} UTC{% if row.trigger=='monthly' %} · monthly{% endif %}</span></div>
+<span class="pill {{ 'published' if row.status=='done' else ('scheduled' if row.status=='running' else 'critical') }}" style="flex:none;min-width:0">{{ row.status.replace('_',' ') }}</span></div>
+<div style="height:8px;background:var(--line);border-radius:99px;margin:12px 0;overflow:hidden"><div style="height:100%;width:{{ (done / (steps|length or 1) * 100)|round }}%;background:var(--brand)"></div></div>
+<table>{% for s in steps %}<tr>
+<td style="width:28px">{{ {'waiting':'○','running':'◐','done':'✅','failed':'❌','skipped':'⏭'}[s.status] }}</td>
+<td><strong>{{ s.label }}</strong><div class="small {{ 'down' if s.status=='failed' else 'muted' }}">{{ s.detail or ('Working…' if s.status=='running' else '') }}</div></td>
+<td style="width:80px">{% if s.link %}<a href="{{ s.link }}">Open →</a>{% endif %}</td></tr>{% endfor %}</table>
+{% if row.status != 'running' %}<p><a class="btn" href="/clients/{{ c.id }}/report" target="_blank">Open client report ↗</a> <a class="btn ghost" href="/clients/{{ c.id }}/social.csv">Download social calendar CSV</a></p>
+<div class="small muted"><strong>Your team's checklist:</strong> review and approve the content, publish the WordPress drafts, import the social CSV into your scheduler, paste the ads into Google Ads and Meta Ads Manager, and log results monthly in Tracking.</div>{% endif %}
+</div>{% else %}
+<div class="card"><h3 style="margin-top:0">What Autopilot does</h3><ol>{% for k,l in step_list %}<li>{{ l }}</li>{% endfor %}</ol></div>{% endif %}
+{% if runs|length > 1 %}<div class="card"><h3 style="margin-top:0">Previous runs</h3><table>{% for r in runs %}<tr><td>#{{ r.id }}</td><td>{{ r.created_at }}</td><td>{{ r.trigger }}</td><td>{{ r.status.replace('_',' ') }}</td><td><a href="?run={{ r.id }}">view</a></td></tr>{% endfor %}</table></div>{% endif %}
+{% endblock %}

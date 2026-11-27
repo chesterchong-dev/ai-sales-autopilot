@@ -6,6 +6,6 @@
 <label>Extra instructions</label><textarea name="notes" placeholder="Offer, angle, word count, links to include…" style="min-height:60px"></textarea>
 <p><button {{ 'disabled' if not ai_on() }}>Generate</button></p></form>
 <div class="card"><table><tr><th>Title</th><th>Type</th><th>Keyword</th><th>Status</th><th>Created</th></tr>
-{% for i in items %}<tr><td><a href="/clients/{{ c.id }}/content/{{ i.id }}">{{ i.title }}</a></td><td>{{ i.kind }}</td><td class="small">{{ i.target_keyword }}</td><td><span class="pill {{ i.status }}">{{ i.status }}</span></td><td class="small">{{ i.created_at }}</td></tr>
+{% for i in items %}<tr><td><a href="/clients/{{ c.id }}/content/{{ i.id }}">{{ i.title }}</a></td><td>{{ {'blog':'Blog','landing':'Landing page','brief':'Brief','email':'Email','gbp':'Google Business','strategy':'Strategy','ads':'Ads'}.get(i.kind, i.kind) }}</td><td class="small">{{ i.target_keyword }}</td><td><span class="pill {{ i.status }}">{{ i.status }}</span></td><td class="small">{{ i.created_at }}</td></tr>
 {% else %}<tr><td colspan="5" class="muted">No content yet. Pick a keyword from the Keywords tab or type one above.</td></tr>{% endfor %}</table></div>
 {% endblock %}

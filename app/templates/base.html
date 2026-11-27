@@ -7,7 +7,7 @@
 {% if request.query_params.get('err') %}<div class="flash err">{{ request.query_params.get('err') }}</div>{% endif %}
 {% if c and tab %}
 <h1>{{ c.name }}</h1><div class="muted"><a href="{{ c.website if c.website.startswith('http') else 'https://' ~ c.website }}" target="_blank" rel="noopener">{{ c.website }}</a>{% if c.industry %} · {{ c.industry }}{% endif %}{% if c.location %} · {{ c.location }}{% endif %} · <a href="/clients/{{ c.id }}/edit">edit</a></div>
-<nav class="tabs">{% for t,l in [('overview','Overview'),('audit','SEO audit'),('keywords','Keywords'),('content','Content'),('social','Social'),('tracking','Tracking')] %}<a href="/clients/{{ c.id }}/{{ t }}" class="{{ 'on' if tab==t }}">{{ l }}</a>{% endfor %}<a href="/clients/{{ c.id }}/report" target="_blank">Client report ↗</a></nav>
+<nav class="tabs">{% for t,l in [('overview','Overview'),('autopilot','⚡ Autopilot'),('audit','SEO audit'),('keywords','Keywords'),('content','Content'),('social','Social'),('tracking','Tracking')] %}<a href="/clients/{{ c.id }}/{{ t }}" class="{{ 'on' if tab==t }}">{{ l }}</a>{% endfor %}<a href="/clients/{{ c.id }}/report" target="_blank">Client report ↗</a></nav>
 {% endif %}
 {% block body %}{% endblock %}
 </main></body></html>

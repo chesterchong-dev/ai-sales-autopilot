@@ -40,7 +40,9 @@ def _brief(c: dict) -> str:
     return (
         f"Client: {c['name']}\nWebsite: {c['website']}\nIndustry: {c['industry'] or 'unknown'}\n"
         f"Target audience: {c['audience'] or 'unknown'}\nLocation/market: {c['location'] or 'unknown'}\n"
-        f"Brand tone: {c['tone']}\nCompetitors: {c['competitors'] or 'unknown'}"
+        f"Brand tone: {c['tone']}\nCompetitors: {c['competitors'] or 'unknown'}\n"
+        f"Main goal: {c.get('goal') or 'more qualified leads and sales'}\n"
+        f"Monthly marketing budget: {c.get('budget') or 'unknown'}"
     )
 
 
@@ -208,3 +210,40 @@ def audit_advice(c: dict, result: dict) -> str:
         "missing or weak title/meta description, a suggested rewrite. Finish with 3 content opportunities."
     )
     return _call(prompt)
+
+
+# ---------- strategy & ads (used by Autopilot) ----------
+
+def strategy(c: dict, audit_result: dict | None, kws: list[dict]) -> str:
+    audit_line = (f"Website SEO score {audit_result['score']}/100; top issues: "
+                  + "; ".join(i["label"] for i in audit_result["issues"][:6])) if audit_result else "No audit available."
+    kw_line = ", ".join(k["keyword"] for k in kws[:20]) or "none yet"
+    prompt = (
+        f"{_brief(c)}\n\n{audit_line}\nTarget keywords: {kw_line}\n\n"
+        "Write the client's 90-day marketing strategy in Markdown, as an agency would present it:\n"
+        "1. Positioning: who they serve, the core promise, 3 differentiators, and messaging pillars.\n"
+        "2. Customer personas (2-3) with pains, objections and where they spend time online.\n"
+        "3. Channel plan: SEO, content, Google Business Profile, social, paid search, paid social, email. "
+        "For each say why, what to do, and how often. Drop channels that don't fit.\n"
+        "4. Budget split as a table (percentages, plus amounts if a budget is given).\n"
+        "5. A week-by-week 90-day action plan as a table (week, actions, owner: agency/client).\n"
+        "6. KPIs with realistic 90-day targets and how to measure each.\n"
+        "Be concrete and specific to this business."
+    )
+    return _call(prompt, max_tokens=24000)
+
+
+def ads(c: dict, kws: list[dict]) -> str:
+    buying = [k["keyword"] for k in kws if k.get("intent") in ("commercial", "transactional", "local")][:15] \
+        or [k["keyword"] for k in kws[:15]]
+    prompt = (
+        f"{_brief(c)}\n\nBuyer-intent keywords: {', '.join(buying) or c['industry']}\n\n"
+        "Create ready-to-launch ad campaigns in Markdown:\n"
+        "## Google Search ads: 2-3 ad groups. For each: keywords (with match types), 15 headlines "
+        "(each 30 characters or fewer), 4 descriptions (each 90 characters or fewer), and negative keywords.\n"
+        "## Meta (Facebook/Instagram) ads: 3 ad variations, each with primary text, headline, description, "
+        "CTA button, audience targeting suggestion, and an image/video concept.\n"
+        "## Launch checklist: conversion tracking, landing page, starting daily budget and bid strategy.\n"
+        "Count characters carefully; Google rejects longer headlines."
+    )
+    return _call(prompt, max_tokens=16000)

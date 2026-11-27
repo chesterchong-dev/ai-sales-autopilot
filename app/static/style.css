@@ -22,7 +22,7 @@ button,.btn{display:inline-block;font:inherit;font-weight:600;background:var(--b
 button.ghost,.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}button.danger{background:transparent;color:var(--bad);border:1px solid var(--line)}
 button.sm{padding:4px 10px;font-size:13px;font-weight:500}.btn:hover{text-decoration:none}
 .flash{padding:10px 14px;border-radius:8px;margin-bottom:16px;border:1px solid}.flash.ok{border-color:var(--ok)}.flash.err{border-color:var(--bad);color:var(--bad)}
-.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:12px;border:1px solid var(--line);color:var(--muted)}
+.pill{display:inline-block;white-space:nowrap;padding:1px 8px;border-radius:99px;font-size:12px;border:1px solid var(--line);color:var(--muted)}
 .pill.critical{color:var(--bad);border-color:var(--bad)}.pill.warning{color:var(--warn);border-color:var(--warn)}.pill.info{color:var(--info);border-color:var(--info)}
 .pill.published{color:var(--ok);border-color:var(--ok)}.pill.scheduled{color:var(--info);border-color:var(--info)}
 .score{font-size:44px;font-weight:800;line-height:1}.score.good{color:var(--ok)}.score.mid{color:var(--warn)}.score.bad{color:var(--bad)}

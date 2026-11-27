@@ -10,6 +10,14 @@
 <label>Target audience</label><textarea name="audience" placeholder="Who buys, what they care about, their objections">{{ c.audience if c }}</textarea>
 <div class="row"><div><label>Brand tone</label><input name="tone" value="{{ c.tone if c else 'professional, friendly' }}"></div>
 <div><label>Competitors</label><input name="competitors" placeholder="Names or websites" value="{{ c.competitors if c }}"></div></div>
-<p><button>Save client</button></p></form>
+<div class="row"><div><label>Main goal</label><input name="goal" placeholder="e.g. 40 new patient bookings a month" value="{{ c.goal if c }}"></div>
+<div><label>Monthly marketing budget</label><input name="budget" placeholder="e.g. RM 5,000 incl. ads" value="{{ c.budget if c }}"></div></div>
+<details style="margin-top:16px"{{ ' open' if c and c.wp_url }}><summary>Connect WordPress (optional): Autopilot sends articles to the site as drafts for approval</summary>
+<p class="muted small">In WordPress go to Users → Profile → Application Passwords, create one called "Agency Autopilot", and paste it here. Articles are uploaded as <strong>drafts</strong>; nothing goes live until someone presses Publish in WordPress.</p>
+<div class="row"><div><label>WordPress site URL</label><input name="wp_url" placeholder="https://example.com" value="{{ c.wp_url if c }}"></div>
+<div><label>WordPress username</label><input name="wp_user" value="{{ c.wp_user if c }}" autocomplete="off"></div>
+<div><label>Application Password{{ ' (saved, leave blank to keep)' if c and c.wp_app_password }}</label><input type="password" name="wp_app_password" autocomplete="new-password"></div></div></details>
+<label style="color:var(--ink);margin-top:16px"><input type="checkbox" name="autopilot_monthly" value="1" style="width:auto" {{ 'checked' if c and c.autopilot_monthly }}> Re-run Autopilot automatically every month (new audit, keywords, content, social and ads)</label>
+<p class="row" style="justify-content:flex-start"><button name="run_autopilot" value="1" style="flex:0">⚡ Save and run Autopilot</button> <button class="ghost" style="flex:0">Save only</button></p></form>
 {% if c %}<form method="post" action="/clients/{{ c.id }}/delete" onsubmit="return confirm('Delete {{ c.name }} and all its data?')"><button class="danger">Delete client</button></form>{% endif %}
 {% endblock %}

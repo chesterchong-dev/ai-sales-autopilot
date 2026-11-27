@@ -60,6 +60,15 @@ CREATE TABLE IF NOT EXISTS social_posts (
     status TEXT DEFAULT 'draft',
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS runs (
+    id INTEGER PRIMARY KEY,
+    client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+    status TEXT NOT NULL DEFAULT 'running',
+    steps_json TEXT NOT NULL DEFAULT '[]',
+    trigger TEXT DEFAULT 'manual',
+    created_at TEXT NOT NULL,
+    finished_at TEXT DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS metrics (
     id INTEGER PRIMARY KEY,
     client_id INTEGER NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
@@ -89,9 +98,26 @@ def conn():
         c.close()
 
 
+# columns added after the first release; added to existing databases on startup
+CLIENT_COLUMNS = {
+    "wp_url": "TEXT DEFAULT ''",
+    "wp_user": "TEXT DEFAULT ''",
+    "wp_app_password": "TEXT DEFAULT ''",
+    "autopilot_monthly": "INTEGER DEFAULT 0",
+    "goal": "TEXT DEFAULT ''",
+    "budget": "TEXT DEFAULT ''",
+}
+
+
 def init():
     with conn() as c:
         c.executescript(SCHEMA)
+        have = {r["name"] for r in c.execute("PRAGMA table_info(clients)")}
+        for col, ddl in CLIENT_COLUMNS.items():
+            if col not in have:
+                c.execute(f"ALTER TABLE clients ADD COLUMN {col} {ddl}")
+        # a run can't survive a restart; don't leave it spinning forever
+        c.execute("UPDATE runs SET status='interrupted' WHERE status='running'")
 
 
 def all_rows(sql, *args):
